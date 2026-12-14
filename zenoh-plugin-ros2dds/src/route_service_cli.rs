@@ -241,10 +241,12 @@ impl RouteServiceCli {
         self.remote_routes
             .remove(&format!("{zenoh_id}:{zenoh_key_expr}"));
         tracing::debug!("{self}: now serving remote routes {:?}", self.remote_routes);
-        // if last remote node removed, deactivate the route
-        if self.remote_routes.is_empty() {
-            self.deactivate();
-        }
+        // The DDS Reader/Writer are not deleted here: the matching listener (see
+        // create()) owns them, and deletes them once no Queryable matches.
+        // A remote bridge that retires its route undeclares its Queryable with it,
+        // so when that was the last Queryable the listener deletes them already.
+        // When it was not, the status does not change, so nothing would create them
+        // again and the route would serve no request until the bridge restarts.
     }
 
     #[inline]

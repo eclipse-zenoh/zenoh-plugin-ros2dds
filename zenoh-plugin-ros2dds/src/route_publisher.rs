@@ -336,10 +336,13 @@ impl RoutePublisher {
         self.remote_routes
             .remove(&format!("{zenoh_id}:{zenoh_key_expr}"));
         tracing::debug!("{self} now serving remote routes {:?}", self.remote_routes);
-        // if last remote route removed, deactivate the DDS Reader
-        if self.remote_routes.is_empty() {
-            self.deactivate_dds_reader();
-        }
+        // The DDS Reader is not deleted here: the matching listener (see create())
+        // owns it, and deletes it once no Subscriber matches. A remote bridge that
+        // retires its route undeclares its Subscriber with it, so when that was the
+        // last Subscriber the listener deletes the Reader already. When it was not
+        // (a plain Zenoh Subscriber also matches), the status does not change, so
+        // nothing would create the Reader again: the route would stay listed and
+        // route nothing until the bridge restarts.
     }
 
     #[inline]
